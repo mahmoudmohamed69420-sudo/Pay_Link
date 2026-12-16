@@ -18,6 +18,11 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Evaluates active promotions and DB-driven fee strategies (Fixed, Percentage, Tiered)
+ * using BigDecimal HALF_UP precision.
+ */
+
 @Service
 public class PricingService implements PricingPort {
 
