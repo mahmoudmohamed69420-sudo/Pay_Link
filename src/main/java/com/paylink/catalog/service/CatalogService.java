@@ -4,12 +4,17 @@ import com.paylink.catalog.api.*;
 import com.paylink.catalog.domain.BillerEntity;
 import com.paylink.catalog.domain.BillerServiceEntity;
 import com.paylink.catalog.repository.BillerRepository;
+import com.paylink.shared.contract.BillInquiryCommand;
+import com.paylink.shared.contract.BillInquiryResult;
+import com.paylink.shared.port.BillerPort;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,9 +22,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class CatalogService {
 
     private final BillerRepository billerRepository;
+    private final List<BillerPort> billerPorts;
 
-    public CatalogService(BillerRepository billerRepository) {
+    @Autowired
+    public CatalogService(
+            BillerRepository billerRepository,
+            @Autowired(required = false) List<BillerPort> billerPorts) {
         this.billerRepository = billerRepository;
+        this.billerPorts = billerPorts != null ? billerPorts : Collections.emptyList();
     }
 
     // US-06: Admin create biller
@@ -73,7 +83,7 @@ public class CatalogService {
                 .toList();
     }
 
-    // US-08: Pre-payment bill inquiry
+    // US-08: Pre-payment bill inquiry using BillerPort
     @Transactional(readOnly = true)
     public BillInquiryResponse inquireBill(BillInquiryRequest request) {
         BillerEntity biller = billerRepository.findByServiceId(request.serviceId())
@@ -88,8 +98,22 @@ public class CatalogService {
             throw new IllegalStateException("Biller or service is currently unavailable");
         }
 
-        // Note: Connect BillerPort.inquire() & PricingPort.calculateFee() here once merged from shared
-        BigDecimal billAmount = new BigDecimal("350.0000").setScale(4, RoundingMode.HALF_UP);
+        // Find the matching BillerPort adapter by billerCode()
+        BillerPort adapter = billerPorts.stream()
+                .filter(port -> port.billerCode().equalsIgnoreCase(biller.getCode()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No biller adapter configured for: " + biller.getCode()));
+
+        BillInquiryResult inquiryResult = adapter.inquire(
+                new BillInquiryCommand(biller.getCode(), request.inputFields()));
+
+        if (!inquiryResult.found()) {
+            throw new IllegalArgumentException(
+                    inquiryResult.errorMessage() != null ? inquiryResult.errorMessage() : "Bill not found");
+        }
+
+        BigDecimal billAmount = inquiryResult.amountDue().setScale(4, RoundingMode.HALF_UP);
+        // Default 2.50 EGP fee; will connect PricingPort once Branch 2 merges
         BigDecimal serviceFee = new BigDecimal("2.5000").setScale(4, RoundingMode.HALF_UP);
         BigDecimal totalAmount = billAmount.add(serviceFee);
 
