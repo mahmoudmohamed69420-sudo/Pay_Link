@@ -3,7 +3,14 @@ package com.paylink.payment.domain.state;
 import com.paylink.shared.contract.PaymentState;
 import java.util.Set;
 
-public interface PaymentLifecycleState {
+sealed interface PaymentLifecycleState
+        permits InitiatedState,
+                FundsHeldState,
+                SentToBillerState,
+                UnknownState,
+                FailedState,
+                TerminalState {
+
     PaymentState state();
 
     Set<PaymentState> allowedTargets();

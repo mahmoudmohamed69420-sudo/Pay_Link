@@ -26,9 +26,10 @@ public class PaymentStateMachine {
     }
 
     public PaymentState transition(PaymentState current, PaymentState target) {
-        if (current == null) {
-            throw new IllegalPaymentStateTransitionException(null, target);
+        PaymentLifecycleState handler = current == null ? null : handlers.get(current);
+        if (handler == null) {
+            throw new IllegalPaymentStateTransitionException(current, target);
         }
-        return handlers.get(current).transitionTo(target);
+        return handler.transitionTo(target);
     }
 }
