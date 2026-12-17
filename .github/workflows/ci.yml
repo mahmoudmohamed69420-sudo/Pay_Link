@@ -1,16 +1,23 @@
-
-name: PayLink CI
+name: PayLink Phase 2 CI/CD
 
 on:
   push:
-    branches: [ main, '**' ]
+    branches: [ main ]
   pull_request:
     branches: [ main ]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  APP_SERVICE: app
+
 jobs:
   build-lint-test:
-    name: Build, Lint, Test & Docker Check
+    name: Build, Lint & Test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
@@ -23,20 +30,68 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Grant execute permission for Maven Wrapper
-        run: chmod +x mvnw
+      - name: Lint, Build, Test & Check 70% Coverage
+        run: mvn spotless:check checkstyle:check verify
 
-      - name: Run Linting (Spotless & Checkstyle)
-        run: ./mvnw spotless:check checkstyle:check
-
-      - name: Build, Run Tests & Generate Coverage
-        run: ./mvnw verify
-
-      - name: Upload JaCoCo Coverage Report
+      - name: Upload Test & Coverage Reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: jacoco-coverage-report
-          path: target/site/jacoco/
+          name: test-and-coverage-reports
+          if-no-files-found: warn
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+            target/site/jacoco/
 
-      - name: Verify Docker Compose Image Build
+      - name: Verify Docker Compose Build (PRs Only)
+        if: github.event_name == 'pull_request'
         run: docker compose build
+
+  deploy-local:
+    name: CD - Local Build, Deploy & Health Check
+    needs: build-lint-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: self-hosted
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Snapshot running app image for rollback
+        run: |
+          CONTAINER_ID=$(docker compose ps -q "$APP_SERVICE" 2>/dev/null | head -n 1)
+          if [ -n "$CONTAINER_ID" ]; then
+            PREV_ID=$(docker inspect --format='{{.Image}}' "$CONTAINER_ID")
+            PREV_TAG=$(docker inspect --format='{{.Config.Image}}' "$CONTAINER_ID")
+            docker tag "$PREV_ID" paylink-app:previous
+            echo "HAS_PREV=true" >> "$GITHUB_ENV"
+            echo "PREV_TAG=$PREV_TAG" >> "$GITHUB_ENV"
+          else
+            echo "HAS_PREV=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build and deploy local stack
+        run: docker compose up -d --build --remove-orphans
+
+      - name: Verify health check or rollback
+        run: |
+          for i in $(seq 1 20); do
+            ROOT_STATUS=$(curl -fsS --connect-timeout 2 --max-time 3 http://localhost:8080/api/v1/health | grep -Eo '"status"\s*:\s*"[A-Z]+"' | head -n 1 || true)
+            if echo "$ROOT_STATUS" | grep -q '"UP"'; then
+              echo "Deployment healthy!"
+              docker image prune -f
+              exit 0
+            fi
+            echo "Waiting for stack readiness ($i/20)..."
+            sleep 3
+          done
+
+          echo "Health check failed!"
+          if [ "$HAS_PREV" = "true" ] && [ -n "$PREV_TAG" ]; then
+            echo "Rolling back $APP_SERVICE to $PREV_TAG..."
+            docker tag paylink-app:previous "$PREV_TAG"
+            docker compose up -d --no-build "$APP_SERVICE"
+          fi
+          exit 1
