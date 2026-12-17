@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: paylink
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:${DB_HOST_PORT:5432}/paylink}
+    username: ${SPRING_DATASOURCE_USERNAME:paylink}
+    password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD:paylink_dev}}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
