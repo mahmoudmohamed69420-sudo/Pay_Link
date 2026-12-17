@@ -10,7 +10,7 @@ import java.util.UUID;
  * onBehalfOfCustomerId} is set only when an agent pays for a walk-in customer.
  */
 public record PayBillRequest(
-        @NotNull UUID serviceId,
-        @NotNull UUID inquiryId,
-        @NotEmpty Map<String, String> inputFields,
-        UUID onBehalfOfCustomerId) {}
+    @NotNull UUID serviceId,
+    @NotNull UUID inquiryId,
+    @NotEmpty Map<String, String> inputFields,
+    UUID onBehalfOfCustomerId) {}
