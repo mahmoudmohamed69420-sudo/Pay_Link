@@ -9,12 +9,12 @@ import java.util.UUID;
 
 /** Never includes the password hash. */
 public record UserResponse(
-        UUID userId,
-        String phoneNumber,
-        String email,
-        UserRole role,
-        VerificationLevel verificationLevel,
-        AccountStatus accountStatus,
-        UUID walletId,
-        BigDecimal dailyLimit,
-        Instant createdAt) {}
+    UUID userId,
+    String phoneNumber,
+    String email,
+    UserRole role,
+    VerificationLevel verificationLevel,
+    AccountStatus accountStatus,
+    UUID walletId,
+    BigDecimal dailyLimit,
+    Instant createdAt) {}
