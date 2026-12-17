@@ -12,11 +12,7 @@ import com.paylink.shared.port.BillerPort;
 import java.math.BigDecimal;
 import java.util.Locale;
 import java.util.Map;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -30,6 +26,7 @@ public class ElectroCoAdapter implements BillerPort {
   private final BillerClientProperties properties;
   private final ObjectMapper objectMapper;
 
+  /** Creates an ElectroCo REST adapter using the configured HTTP client and endpoints. */
   public ElectroCoAdapter(
       RestClient restClient, BillerClientProperties properties, ObjectMapper objectMapper) {
     this.restClient = restClient;
@@ -44,7 +41,7 @@ public class ElectroCoAdapter implements BillerPort {
 
   @Override
   public BillInquiryResult inquire(BillInquiryCommand command) {
-    String meter = extractMeterNumber(command.inputFields());
+    String meter = extractMeterNumber(command != null ? command.inputFields() : null);
     String url =
         UriComponentsBuilder.fromUriString(properties.getElectroco().getUrl())
             .path("/inquiry")
@@ -58,7 +55,7 @@ public class ElectroCoAdapter implements BillerPort {
         return new BillInquiryResult(false, null, null, "Missing amount in ElectroCo response");
       }
       BigDecimal amountDue = new BigDecimal(amountNode.asText());
-      String billerRef = json.path("meterNumber").asText(meter);
+      String billerRef = JsonBillerSupport.firstNonBlankText(json, meter, "meterNumber");
       return new BillInquiryResult(true, amountDue, billerRef, null);
     } catch (Exception ex) {
       return new BillInquiryResult(
@@ -68,91 +65,62 @@ public class ElectroCoAdapter implements BillerPort {
 
   @Override
   public BillerOutcome pay(BillerPayCommand command) {
-    String url = properties.getElectroco().getUrl() + "/pay";
+    String url =
+        UriComponentsBuilder.fromUriString(properties.getElectroco().getUrl())
+            .path("/pay")
+            .toUriString();
     Map<String, Object> requestBody =
         Map.of(
             "reference", command.paymentReference(),
             "amount", command.amountEgp(),
             "inputFields", command.inputFields() != null ? command.inputFields() : Map.of());
-    try {
-      String body =
-          restClient
-              .post()
-              .uri(url)
-              .contentType(MediaType.APPLICATION_JSON)
-              .body(requestBody)
-              .retrieve()
-              .body(String.class);
-      return mapResponse(body, command.paymentReference());
-    } catch (HttpClientErrorException ex) {
-      return mapErrorBody(ex.getResponseBodyAsString(), ex.getStatusCode().toString());
-    } catch (HttpServerErrorException | ResourceAccessException ex) {
-      return new BillerOutcome.TimedOut();
-    } catch (Exception ex) {
-      return new BillerOutcome.TimedOut();
-    }
+    return JsonBillerSupport.postJson(
+        restClient,
+        objectMapper,
+        url,
+        requestBody,
+        "ElectroCo refused payment",
+        json -> mapResponse(json, command.paymentReference()));
   }
 
   @Override
   public BillerOutcome queryStatus(BillerStatusQuery query) {
-    String url = properties.getElectroco().getUrl() + "/status/" + query.paymentReference();
-    try {
-      String body = restClient.get().uri(url).retrieve().body(String.class);
-      return mapResponse(body, query.paymentReference());
-    } catch (HttpClientErrorException ex) {
-      return mapErrorBody(ex.getResponseBodyAsString(), ex.getStatusCode().toString());
-    } catch (Exception ex) {
-      return new BillerOutcome.TimedOut();
-    }
+    String url =
+        UriComponentsBuilder.fromUriString(properties.getElectroco().getUrl())
+            .path("/status/{reference}")
+            .buildAndExpand(query.paymentReference())
+            .toUriString();
+    return JsonBillerSupport.getJson(
+        restClient,
+        objectMapper,
+        url,
+        "ElectroCo refused payment",
+        json -> mapResponse(json, query.paymentReference()));
   }
 
-  private BillerOutcome mapResponse(String body, String fallbackRef) throws Exception {
-    if (body == null || body.isBlank()) {
-      return new BillerOutcome.TimedOut();
-    }
-    JsonNode json = objectMapper.readTree(body);
+  private static BillerOutcome mapResponse(JsonNode json, String fallbackRef) {
     String status = json.path("status").asText("").trim().toUpperCase(Locale.ROOT);
     if ("PAID".equals(status) || "SUCCESS".equals(status) || "COMPLETED".equals(status)) {
-      String ref = json.path("billerRef").asText("");
-      if (ref.isBlank()) {
-        ref = fallbackRef;
-      }
+      String ref = JsonBillerSupport.firstNonBlankText(json, fallbackRef, "billerRef");
       return new BillerOutcome.Confirmed(ref);
     }
     if ("FAILED".equals(status) || "REFUSED".equals(status)) {
-      String errorCode = json.path("error").asText("BILLER_REFUSED");
-      String message = json.path("message").asText(errorCode);
+      String errorCode =
+          JsonBillerSupport.firstNonBlankText(json, "BILLER_REFUSED", "error", "code");
+      String message = JsonBillerSupport.firstNonBlankText(json, errorCode, "message", "reason");
       return new BillerOutcome.Refused(errorCode, message);
     }
     return new BillerOutcome.TimedOut();
-  }
-
-  private BillerOutcome mapErrorBody(String responseBody, String fallbackCode) {
-    try {
-      if (responseBody != null && !responseBody.isBlank()) {
-        JsonNode json = objectMapper.readTree(responseBody);
-        String code = json.path("error").asText(fallbackCode);
-        String message = json.path("message").asText(code);
-        return new BillerOutcome.Refused(code, message);
-      }
-    } catch (Exception ignored) {
-      // Fall through to generic refusal with HTTP code.
-    }
-    return new BillerOutcome.Refused(fallbackCode, "ElectroCo refused payment");
   }
 
   private static String extractMeterNumber(Map<String, String> inputFields) {
     if (inputFields == null || inputFields.isEmpty()) {
       return "";
     }
-    if (inputFields.containsKey("meterNumber")) {
-      return inputFields.get("meterNumber");
-    }
-    if (inputFields.containsKey("meter_number")) {
-      return inputFields.get("meter_number");
-    }
-    if (inputFields.containsKey("meter")) {
-      return inputFields.get("meter");
+    for (String key : new String[] {"meterNumber", "meter_number", "meter"}) {
+      if (inputFields.containsKey(key)) {
+        return inputFields.get(key);
+      }
     }
     return inputFields.values().iterator().next();
   }

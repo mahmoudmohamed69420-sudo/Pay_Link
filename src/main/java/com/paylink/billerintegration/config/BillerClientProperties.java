@@ -17,8 +17,12 @@ public class BillerClientProperties {
     return timeout;
   }
 
+  /** Sets the connect and read timeout; falls back to 10s if null or non-positive. */
   public void setTimeout(Duration timeout) {
-    this.timeout = timeout != null ? timeout : Duration.ofSeconds(10);
+    this.timeout =
+        (timeout != null && !timeout.isNegative() && !timeout.isZero())
+            ? timeout
+            : Duration.ofSeconds(10);
   }
 
   public Endpoint getElectroco() {
