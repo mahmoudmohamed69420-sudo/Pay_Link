@@ -7,17 +7,18 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "biller")
 public class BillerClientProperties {
 
-  private Duration timeout;
+  private Duration timeout = Duration.ofSeconds(10);
   private Endpoint electroco = new Endpoint("http://localhost:8081");
   private Endpoint aquaco = new Endpoint("http://localhost:8082");
-  private Endpoint topupnet = new Endpoint("http://localhost:8083");
+  private Endpoint topupnet =
+      new Endpoint("http://localhost:8083", "http://localhost:8080/api/v1/callbacks/topupnet");
 
   public Duration getTimeout() {
     return timeout;
   }
 
   public void setTimeout(Duration timeout) {
-    this.timeout = timeout;
+    this.timeout = timeout != null ? timeout : Duration.ofSeconds(10);
   }
 
   public Endpoint getElectroco() {
@@ -53,6 +54,11 @@ public class BillerClientProperties {
 
     public Endpoint(String url) {
       this.url = url;
+    }
+
+    public Endpoint(String url, String callbackUrl) {
+      this.url = url;
+      this.callbackUrl = callbackUrl;
     }
 
     public String getUrl() {
