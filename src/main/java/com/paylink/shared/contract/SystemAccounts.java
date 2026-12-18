@@ -8,11 +8,10 @@ import java.util.UUID;
  */
 public final class SystemAccounts {
 
-    public static final UUID HOUSE_USER_ID =
-            UUID.fromString("00000000-0000-0000-0000-00000000f001");
-    public static final UUID HOUSE_WALLET_ID =
-            UUID.fromString("00000000-0000-0000-0000-00000000f002");
-    public static final String SYSTEM_ROLE = "SYSTEM";
+  public static final UUID HOUSE_USER_ID = UUID.fromString("00000000-0000-0000-0000-00000000f001");
+  public static final UUID HOUSE_WALLET_ID =
+      UUID.fromString("00000000-0000-0000-0000-00000000f002");
+  public static final String SYSTEM_ROLE = "SYSTEM";
 
-    private SystemAccounts() {}
+  private SystemAccounts() {}
 }

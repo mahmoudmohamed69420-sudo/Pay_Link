@@ -11,12 +11,12 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<UserAccount, UUID> {
 
-    boolean existsByPhoneNumber(String phoneNumber);
+  boolean existsByPhoneNumber(String phoneNumber);
 
-    boolean existsByEmail(String email);
+  boolean existsByEmail(String email);
 
-    /** SELECT ... FOR UPDATE: serialises changes to one account (block, upgrade, fraud check). */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select u from UserAccount u where u.id = :id")
-    Optional<UserAccount> findByIdForUpdate(@Param("id") UUID id);
+  /** SELECT ... FOR UPDATE: serialises changes to one account (block, upgrade, fraud check). */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select u from UserAccount u where u.id = :id")
+  Optional<UserAccount> findByIdForUpdate(@Param("id") UUID id);
 }

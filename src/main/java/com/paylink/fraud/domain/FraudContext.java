@@ -11,8 +11,8 @@ import java.util.function.Supplier;
  * (because an earlier rule rejected) costs no database query.
  */
 public record FraudContext(
-        FraudCheckRequest request,
-        AccountSnapshot account,
-        FraudPolicy policy,
-        Supplier<BigDecimal> dailyVolume,
-        IntSupplier recentAttempts) {}
+    FraudCheckRequest request,
+    AccountSnapshot account,
+    FraudPolicy policy,
+    Supplier<BigDecimal> dailyVolume,
+    IntSupplier recentAttempts) {}

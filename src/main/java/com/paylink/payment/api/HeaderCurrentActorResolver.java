@@ -1,5 +1,6 @@
 package com.paylink.payment.api;
 
+import com.paylink.payment.application.UnauthorizedActorException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +17,18 @@ public class HeaderCurrentActorResolver implements CurrentActorResolver {
 
   @Override
   public CurrentActor resolve(HttpServletRequest request) {
-    throw new UnsupportedOperationException("Not implemented yet");
+    String id = request.getHeader(USER_ID_HEADER);
+    String role = request.getHeader(USER_ROLE_HEADER);
+    if (id == null || role == null) {
+      throw new UnauthorizedActorException("Missing authenticated actor headers");
+    }
+    try {
+      com.paylink.shared.contract.UserRole parsed =
+          com.paylink.shared.contract.UserRole.valueOf(
+              role.trim().toUpperCase(java.util.Locale.ROOT));
+      return new CurrentActor(java.util.UUID.fromString(id), parsed);
+    } catch (RuntimeException exception) {
+      throw new UnauthorizedActorException("Invalid authenticated actor headers");
+    }
   }
 }

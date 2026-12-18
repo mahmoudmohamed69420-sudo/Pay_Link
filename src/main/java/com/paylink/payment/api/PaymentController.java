@@ -20,8 +20,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class PaymentController {
 
   /** Creates the payment REST controller. */
+  private final PaymentOrchestrator orchestrator;
+
+  private final CurrentActorResolver currentActorResolver;
+
   public PaymentController(
-      PaymentOrchestrator orchestrator, CurrentActorResolver currentActorResolver) {}
+      PaymentOrchestrator orchestrator, CurrentActorResolver currentActorResolver) {
+    this.orchestrator = orchestrator;
+    this.currentActorResolver = currentActorResolver;
+  }
 
   /** Submits an idempotent bill payment request. */
   @PostMapping
@@ -29,14 +36,20 @@ public class PaymentController {
       @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
       @Valid @RequestBody PayBillRequest request,
       HttpServletRequest httpRequest) {
-    throw new UnsupportedOperationException("Not implemented yet");
+    CurrentActor actor = currentActorResolver.resolve(httpRequest);
+    if (idempotencyKey == null || idempotencyKey.isBlank()) {
+      throw new com.paylink.payment.application.PaymentValidationException(
+          "IDEMPOTENCY_KEY_REQUIRED", "Idempotency-Key is required");
+    }
+    return ResponseEntity.ok(orchestrator.pay(request, idempotencyKey, actor));
   }
 
   /** Retrieves a single payment by reference. */
   @GetMapping("/{reference}")
   public ResponseEntity<PaymentResponse> getByReference(
       @PathVariable String reference, HttpServletRequest httpRequest) {
-    throw new UnsupportedOperationException("Not implemented yet");
+    CurrentActor actor = currentActorResolver.resolve(httpRequest);
+    return ResponseEntity.ok(orchestrator.getByReference(reference, actor));
   }
 
   /** Retrieves paginated payments visible to the caller. */
@@ -45,6 +58,7 @@ public class PaymentController {
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size,
       HttpServletRequest httpRequest) {
-    throw new UnsupportedOperationException("Not implemented yet");
+    CurrentActor actor = currentActorResolver.resolve(httpRequest);
+    return ResponseEntity.ok(orchestrator.listPayments(page, size, actor));
   }
 }

@@ -175,6 +175,10 @@ public class PaymentEntity {
     this.retryCount = retryCount;
   }
 
+  public void setAgentCommission(BigDecimal agentCommission) {
+    this.agentCommission = agentCommission;
+  }
+
   public Instant getNextRetryAt() {
     return nextRetryAt;
   }

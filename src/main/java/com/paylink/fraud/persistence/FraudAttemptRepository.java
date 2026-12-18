@@ -6,5 +6,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface FraudAttemptRepository extends JpaRepository<FraudAttempt, UUID> {
 
-    int countByCustomerIdAndAttemptedAtGreaterThan(UUID customerId, Instant after);
+  int countByCustomerIdAndAttemptedAtGreaterThan(UUID customerId, Instant after);
 }

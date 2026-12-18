@@ -17,6 +17,10 @@ public interface PaymentCatalogReader {
 
   Optional<PaymentCatalogView> findServiceAndInquiry(UUID serviceId, UUID inquiryId);
 
+  default String findBillerCodeForService(UUID serviceId) {
+    throw new UnsupportedOperationException("Catalog biller lookup is not implemented");
+  }
+
   /** Immutable projection of active biller, service, and bill inquiry metadata. */
   record PaymentCatalogView(
       UUID serviceId,

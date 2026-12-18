@@ -7,5 +7,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface BlockHistoryRepository extends JpaRepository<AccountBlockHistory, UUID> {
 
-    List<AccountBlockHistory> findByUserIdAndUnblockedAtIsNull(UUID userId);
+  List<AccountBlockHistory> findByUserIdAndUnblockedAtIsNull(UUID userId);
 }

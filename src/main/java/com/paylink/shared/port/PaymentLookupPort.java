@@ -6,5 +6,5 @@ import java.util.Optional;
 /** Owned by the payment module. Lets support read a payment without touching its tables. */
 public interface PaymentLookupPort {
 
-    Optional<PaymentSnapshot> findByReference(String reference);
+  Optional<PaymentSnapshot> findByReference(String reference);
 }

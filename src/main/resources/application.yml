@@ -12,3 +12,17 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+paylink:
+  retry:
+    scheduling:
+      enabled: ${PAYLINK_RETRY_SCHEDULING_ENABLED:false}
+    poll-interval: ${PAYLINK_RETRY_POLL_INTERVAL:PT30S}
+    batch-size: ${PAYLINK_RETRY_BATCH_SIZE:100}
+    max-attempts: ${PAYLINK_RETRY_MAX_ATTEMPTS:3}
+    backoff: [PT1M, PT5M, PT15M]
+  fraud:
+    min-payment: 5.00
+    velocity-max-payments: 5
+    velocity-window: PT1M
+    velocity-block-duration: PT10M
+    daily-window: PT24H

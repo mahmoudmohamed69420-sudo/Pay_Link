@@ -25,32 +25,32 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/customers")
 public class CustomerController {
 
-    private final CustomerService customers;
+  private final CustomerService customers;
 
-    public CustomerController(CustomerService customers) {
-        this.customers = customers;
-    }
+  public CustomerController(CustomerService customers) {
+    this.customers = customers;
+  }
 
-    @Operation(summary = "Register a customer (public)")
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse register(@Valid @RequestBody RegisterCustomerRequest request) {
-        return customers.register(request);
-    }
+  @Operation(summary = "Register a customer (public)")
+  @PostMapping
+  @ResponseStatus(HttpStatus.CREATED)
+  public UserResponse register(@Valid @RequestBody RegisterCustomerRequest request) {
+    return customers.register(request);
+  }
 
-    @Operation(summary = "Get a customer: yourself, or any customer as support/admin")
-    @GetMapping("/{id}")
-    public UserResponse get(CurrentUser caller, @PathVariable UUID id) {
-        return customers.get(caller, id);
-    }
+  @Operation(summary = "Get a customer: yourself, or any customer as support/admin")
+  @GetMapping("/{id}")
+  public UserResponse get(CurrentUser caller, @PathVariable UUID id) {
+    return customers.get(caller, id);
+  }
 
-    @Operation(summary = "Upgrade BASIC to VERIFIED (support/admin)")
-    @PutMapping("/{id}/verification")
-    public UserResponse upgrade(
-            CurrentUser caller,
-            @PathVariable UUID id,
-            @Valid @RequestBody UpgradeVerificationRequest request) {
-        caller.requireRole(UserRole.SUPPORT, UserRole.ADMIN);
-        return customers.upgradeVerification(caller, id, request);
-    }
+  @Operation(summary = "Upgrade BASIC to VERIFIED (support/admin)")
+  @PutMapping("/{id}/verification")
+  public UserResponse upgrade(
+      CurrentUser caller,
+      @PathVariable UUID id,
+      @Valid @RequestBody UpgradeVerificationRequest request) {
+    caller.requireRole(UserRole.SUPPORT, UserRole.ADMIN);
+    return customers.upgradeVerification(caller, id, request);
+  }
 }

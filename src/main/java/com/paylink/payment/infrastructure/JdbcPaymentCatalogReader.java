@@ -24,4 +24,12 @@ public class JdbcPaymentCatalogReader implements PaymentCatalogReader {
   public Optional<PaymentCatalogView> findServiceAndInquiry(UUID serviceId, UUID inquiryId) {
     throw new UnsupportedOperationException("Not implemented yet");
   }
+
+  @Override
+  public String findBillerCodeForService(UUID serviceId) {
+    return jdbcTemplate.queryForObject(
+        "SELECT b.code FROM biller_services s JOIN billers b ON b.biller_id = s.biller_id WHERE s.service_id = ?",
+        String.class,
+        serviceId);
+  }
 }

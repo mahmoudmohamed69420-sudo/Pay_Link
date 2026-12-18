@@ -12,87 +12,87 @@ import java.util.UUID;
 @Table(name = "account_block_history")
 public class AccountBlockHistory {
 
-    @Id
-    @Column(name = "block_id")
-    private UUID id;
+  @Id
+  @Column(name = "block_id")
+  private UUID id;
 
-    @Column(name = "user_id", nullable = false)
-    private UUID userId;
+  @Column(name = "user_id", nullable = false)
+  private UUID userId;
 
-    @Column(name = "actor_id", nullable = false)
-    private UUID actorId;
+  @Column(name = "actor_id", nullable = false)
+  private UUID actorId;
 
-    @Column(nullable = false)
-    private String reason;
+  @Column(nullable = false)
+  private String reason;
 
-    @Column(name = "blocked_at", nullable = false)
-    private Instant blockedAt;
+  @Column(name = "blocked_at", nullable = false)
+  private Instant blockedAt;
 
-    @Column(name = "blocked_until")
-    private Instant blockedUntil;
+  @Column(name = "blocked_until")
+  private Instant blockedUntil;
 
-    @Column(name = "unblocked_at")
-    private Instant unblockedAt;
+  @Column(name = "unblocked_at")
+  private Instant unblockedAt;
 
-    @Column(name = "unblocked_by")
-    private UUID unblockedBy;
+  @Column(name = "unblocked_by")
+  private UUID unblockedBy;
 
-    @Column(name = "unblock_reason")
-    private String unblockReason;
+  @Column(name = "unblock_reason")
+  private String unblockReason;
 
-    protected AccountBlockHistory() {}
+  protected AccountBlockHistory() {}
 
-    public static AccountBlockHistory opened(
-            UUID userId, UUID actorId, String reason, Instant blockedAt, Instant blockedUntil) {
-        AccountBlockHistory history = new AccountBlockHistory();
-        history.id = UUID.randomUUID();
-        history.userId = userId;
-        history.actorId = actorId;
-        history.reason = reason;
-        history.blockedAt = blockedAt;
-        history.blockedUntil = blockedUntil;
-        return history;
-    }
+  public static AccountBlockHistory opened(
+      UUID userId, UUID actorId, String reason, Instant blockedAt, Instant blockedUntil) {
+    AccountBlockHistory history = new AccountBlockHistory();
+    history.id = UUID.randomUUID();
+    history.userId = userId;
+    history.actorId = actorId;
+    history.reason = reason;
+    history.blockedAt = blockedAt;
+    history.blockedUntil = blockedUntil;
+    return history;
+  }
 
-    public void close(UUID actor, String closingReason, Instant at) {
-        this.unblockedAt = at;
-        this.unblockedBy = actor;
-        this.unblockReason = closingReason;
-    }
+  public void close(UUID actor, String closingReason, Instant at) {
+    this.unblockedAt = at;
+    this.unblockedBy = actor;
+    this.unblockReason = closingReason;
+  }
 
-    public UUID getId() {
-        return id;
-    }
+  public UUID getId() {
+    return id;
+  }
 
-    public UUID getUserId() {
-        return userId;
-    }
+  public UUID getUserId() {
+    return userId;
+  }
 
-    public UUID getActorId() {
-        return actorId;
-    }
+  public UUID getActorId() {
+    return actorId;
+  }
 
-    public String getReason() {
-        return reason;
-    }
+  public String getReason() {
+    return reason;
+  }
 
-    public Instant getBlockedAt() {
-        return blockedAt;
-    }
+  public Instant getBlockedAt() {
+    return blockedAt;
+  }
 
-    public Instant getBlockedUntil() {
-        return blockedUntil;
-    }
+  public Instant getBlockedUntil() {
+    return blockedUntil;
+  }
 
-    public Instant getUnblockedAt() {
-        return unblockedAt;
-    }
+  public Instant getUnblockedAt() {
+    return unblockedAt;
+  }
 
-    public UUID getUnblockedBy() {
-        return unblockedBy;
-    }
+  public UUID getUnblockedBy() {
+    return unblockedBy;
+  }
 
-    public String getUnblockReason() {
-        return unblockReason;
-    }
+  public String getUnblockReason() {
+    return unblockReason;
+  }
 }

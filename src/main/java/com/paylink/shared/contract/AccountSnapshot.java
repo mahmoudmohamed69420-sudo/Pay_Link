@@ -9,17 +9,17 @@ import java.util.UUID;
  * (velocity) blocks and null for manual ones. Limits come from the editable limit_config table.
  */
 public record AccountSnapshot(
-        UUID userId,
-        UserRole role,
-        VerificationLevel verificationLevel,
-        AccountStatus accountStatus,
-        Instant blockedUntil,
-        BigDecimal dailyLimit,
-        BigDecimal singlePaymentLimit) {
+    UUID userId,
+    UserRole role,
+    VerificationLevel verificationLevel,
+    AccountStatus accountStatus,
+    Instant blockedUntil,
+    BigDecimal dailyLimit,
+    BigDecimal singlePaymentLimit) {
 
-    /** A temporary block stops counting once {@code blockedUntil} has passed. */
-    public boolean isBlockedAt(Instant at) {
-        return accountStatus == AccountStatus.BLOCKED
-                && (blockedUntil == null || at.isBefore(blockedUntil));
-    }
+  /** A temporary block stops counting once {@code blockedUntil} has passed. */
+  public boolean isBlockedAt(Instant at) {
+    return accountStatus == AccountStatus.BLOCKED
+        && (blockedUntil == null || at.isBefore(blockedUntil));
+  }
 }

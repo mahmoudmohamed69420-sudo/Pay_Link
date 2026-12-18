@@ -23,50 +23,50 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class LedgerService {
 
-    private final LedgerEntryRepository ledger;
-    private final AuditPort audit;
+  private final LedgerEntryRepository ledger;
+  private final AuditPort audit;
 
-    public LedgerService(LedgerEntryRepository ledger, AuditPort audit) {
-        this.ledger = ledger;
-        this.audit = audit;
-    }
+  public LedgerService(LedgerEntryRepository ledger, AuditPort audit) {
+    this.ledger = ledger;
+    this.audit = audit;
+  }
 
-    /** Must run inside the transaction that also updates the wallet balances. */
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void append(Collection<LedgerEntry> entries, UUID actorId, String actorRole, String why) {
-        for (LedgerEntry entry : entries) {
-            ledger.save(entry);
-            audit.record(
-                    new AuditRecord(
-                            actorId,
-                            actorRole,
-                            "LEDGER_" + entry.getReferenceType(),
-                            "LedgerEntry",
-                            entry.getId(),
-                            null,
-                            AuditJson.of(
-                                    "walletId", entry.getWalletId(),
-                                    "referenceId", entry.getReferenceId(),
-                                    "bucket", entry.getBucket(),
-                                    "direction", entry.getDirection(),
-                                    "amount", entry.getAmount().toPlainString()),
-                            why,
-                            entry.getCreatedAt()));
-        }
+  /** Must run inside the transaction that also updates the wallet balances. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void append(Collection<LedgerEntry> entries, UUID actorId, String actorRole, String why) {
+    for (LedgerEntry entry : entries) {
+      ledger.save(entry);
+      audit.record(
+          new AuditRecord(
+              actorId,
+              actorRole,
+              "LEDGER_" + entry.getReferenceType(),
+              "LedgerEntry",
+              entry.getId(),
+              null,
+              AuditJson.of(
+                  "walletId", entry.getWalletId(),
+                  "referenceId", entry.getReferenceId(),
+                  "bucket", entry.getBucket(),
+                  "direction", entry.getDirection(),
+                  "amount", entry.getAmount().toPlainString()),
+              why,
+              entry.getCreatedAt()));
     }
+  }
 
-    /** Both balances recomputed from ledger rows only (US-05). */
-    @Transactional(readOnly = true)
-    public LedgerBalances balancesFromLedger(UUID walletId) {
-        return new LedgerBalances(
-                net(walletId, LedgerBucket.AVAILABLE), net(walletId, LedgerBucket.HELD));
-    }
+  /** Both balances recomputed from ledger rows only (US-05). */
+  @Transactional(readOnly = true)
+  public LedgerBalances balancesFromLedger(UUID walletId) {
+    return new LedgerBalances(
+        net(walletId, LedgerBucket.AVAILABLE), net(walletId, LedgerBucket.HELD));
+  }
 
-    private BigDecimal net(UUID walletId, LedgerBucket bucket) {
-        BigDecimal credits = ledger.sumAmount(walletId, bucket, LedgerDirection.CREDIT);
-        BigDecimal debits = ledger.sumAmount(walletId, bucket, LedgerDirection.DEBIT);
-        BigDecimal c = credits == null ? Money.zero() : credits;
-        BigDecimal d = debits == null ? Money.zero() : debits;
-        return c.subtract(d);
-    }
+  private BigDecimal net(UUID walletId, LedgerBucket bucket) {
+    BigDecimal credits = ledger.sumAmount(walletId, bucket, LedgerDirection.CREDIT);
+    BigDecimal debits = ledger.sumAmount(walletId, bucket, LedgerDirection.DEBIT);
+    BigDecimal c = credits == null ? Money.zero() : credits;
+    BigDecimal d = debits == null ? Money.zero() : debits;
+    return c.subtract(d);
+  }
 }
