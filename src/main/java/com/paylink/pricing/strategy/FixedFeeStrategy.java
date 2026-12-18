@@ -8,13 +8,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class FixedFeeStrategy implements FeeCalculationStrategy {
 
-    @Override
-    public String strategyType() {
-        return "FIXED";
-    }
+  @Override
+  public String strategyType() {
+    return "FIXED";
+  }
 
-    @Override
-    public BigDecimal calculate(BigDecimal billAmount, FeeRuleEntity rule) {
-        return rule.getPrimaryValue().setScale(4, RoundingMode.HALF_UP);
-    }
+  @Override
+  public BigDecimal calculate(BigDecimal billAmount, FeeRuleEntity rule) {
+    return rule.getPrimaryValue().setScale(4, RoundingMode.HALF_UP);
+  }
 }

@@ -8,5 +8,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface FeeRuleRepository extends JpaRepository<FeeRuleEntity, UUID> {
 
-    Optional<FeeRuleEntity> findByCategoryAndActiveTrue(ServiceCategory category);
+  Optional<FeeRuleEntity> findByCategoryAndActiveTrue(ServiceCategory category);
 }

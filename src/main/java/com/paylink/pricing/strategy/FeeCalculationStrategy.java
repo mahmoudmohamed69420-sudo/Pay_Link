@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 
 public interface FeeCalculationStrategy {
 
-    String strategyType();
+  String strategyType();
 
-    BigDecimal calculate(BigDecimal billAmount, FeeRuleEntity rule);
+  BigDecimal calculate(BigDecimal billAmount, FeeRuleEntity rule);
 }
