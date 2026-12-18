@@ -139,29 +139,30 @@ public class CatalogService {
         Instant.now().plus(15, ChronoUnit.MINUTES));
   }
 
-    private BillerResponse toBillerResponse(BillerEntity biller, boolean onlyActiveServices) {
-        List<ServiceResponse> services = biller.getServices().stream()
-                .filter(s -> !onlyActiveServices || s.isActive())
-                .map(this::toServiceResponse)
-                .toList();
+  private BillerResponse toBillerResponse(BillerEntity biller, boolean onlyActiveServices) {
+    List<ServiceResponse> services =
+        biller.getServices().stream()
+            .filter(s -> !onlyActiveServices || s.isActive())
+            .map(this::toServiceResponse)
+            .toList();
 
-        return new BillerResponse(
-                biller.getId(),
-                biller.getName(),
-                biller.getCode(),
-                biller.getIntegrationType(),
-                biller.isActive(),
-                services);
-    }
+    return new BillerResponse(
+        biller.getId(),
+        biller.getName(),
+        biller.getCode(),
+        biller.getIntegrationType(),
+        biller.isActive(),
+        services);
+  }
 
-    private ServiceResponse toServiceResponse(BillerServiceEntity s) {
-        return new ServiceResponse(
-                s.getId(),
-                s.getName(),
-                s.getCategory(),
-                s.getMinAmount(),
-                s.getMaxAmount(),
-                s.isActive(),
-                s.getInputFieldDtos());
-    }
+  private ServiceResponse toServiceResponse(BillerServiceEntity s) {
+    return new ServiceResponse(
+        s.getId(),
+        s.getName(),
+        s.getCategory(),
+        s.getMinAmount(),
+        s.getMaxAmount(),
+        s.isActive(),
+        s.getInputFieldDtos());
+  }
 }
