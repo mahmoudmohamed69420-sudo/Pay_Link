@@ -4,7 +4,7 @@ import java.util.UUID;
 
 public interface NotificationGateway {
 
-    String channel();
+  String channel();
 
-    void send(UUID customerId, String message);
+  void send(UUID customerId, String message);
 }

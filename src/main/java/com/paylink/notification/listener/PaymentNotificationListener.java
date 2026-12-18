@@ -10,15 +10,15 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Component
 public class PaymentNotificationListener {
 
-    private final NotificationRetryWorker retryWorker;
+  private final NotificationRetryWorker retryWorker;
 
-    public PaymentNotificationListener(NotificationRetryWorker retryWorker) {
-        this.retryWorker = retryWorker;
-    }
+  public PaymentNotificationListener(NotificationRetryWorker retryWorker) {
+    this.retryWorker = retryWorker;
+  }
 
-    @Async
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void onPaymentOutcome(PaymentOutcomeEvent event) {
-        retryWorker.dispatchWithRetries(event);
-    }
+  @Async
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+  public void onPaymentOutcome(PaymentOutcomeEvent event) {
+    retryWorker.dispatchWithRetries(event);
+  }
 }

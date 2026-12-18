@@ -7,5 +7,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface NotificationLogRepository extends JpaRepository<NotificationLogEntity, UUID> {
 
-    List<NotificationLogEntity> findByPaymentId(UUID paymentId);
+  List<NotificationLogEntity> findByPaymentId(UUID paymentId);
 }
