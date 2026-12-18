@@ -9,11 +9,11 @@ import java.util.UUID;
  * for it; the payment itself never waits for them.
  */
 public record PaymentOutcomeEvent(
-        UUID paymentId,
-        String paymentReference,
-        UUID customerId,
-        String billerCode,
-        PaymentState finalState,
-        BigDecimal totalAmount,
-        String reason,
-        Instant occurredAt) {}
+    UUID paymentId,
+    String paymentReference,
+    UUID customerId,
+    String billerCode,
+    PaymentState finalState,
+    BigDecimal totalAmount,
+    String reason,
+    Instant occurredAt) {}

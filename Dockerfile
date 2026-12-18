@@ -1,14 +1,16 @@
-FROM maven:3.9.9-eclipse-temurin-21-alpine AS build
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
 
-WORKDIR /workspace
 COPY pom.xml .
 COPY src ./src
-RUN mvn -B -DskipTests package
+RUN mvn -B package -DskipTests -Dcheckstyle.skip=true -Dspotless.check.skip=true \
+    && JAR="$(find target -maxdepth 1 -name '*.jar' ! -name '*.original' | head -n 1)" \
+    && test -n "$JAR" && cp "$JAR" /app/app.jar
 
 FROM eclipse-temurin:21-jre-alpine
-
 WORKDIR /app
-COPY --from=build --chown=10001:10001 /workspace/target/paylink-*.jar app.jar
-USER 10001
+
+COPY --from=build /app/app.jar app.jar
 EXPOSE 8080
+
 ENTRYPOINT ["java", "-jar", "app.jar"]

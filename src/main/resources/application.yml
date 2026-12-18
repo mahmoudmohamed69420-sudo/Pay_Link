@@ -2,23 +2,13 @@ spring:
   application:
     name: paylink
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/paylink}
-    username: ${DB_USER:paylink}
-    password: ${DB_PASSWORD:paylink}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:${DB_HOST_PORT:5432}/paylink}
+    username: ${SPRING_DATASOURCE_USERNAME:paylink}
+    password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD:paylink_dev}}
   jpa:
     open-in-view: false
     hibernate:
-      # Schema is owned by Flyway; Hibernate must never change it.
-      ddl-auto: none
+      ddl-auto: validate
   flyway:
     enabled: true
-
-# Business numbers live here, not in code (brief section 2.6).
-# Tier limits (single/daily) live in the limit_config table so an admin can change them at runtime.
-paylink:
-  fraud:
-    min-payment: 5.00
-    velocity-max-payments: 5
-    velocity-window: 60s
-    velocity-block-duration: 10m
-    daily-window: 24h
+    locations: classpath:db/migration

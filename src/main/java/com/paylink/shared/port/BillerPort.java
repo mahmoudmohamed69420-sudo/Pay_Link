@@ -12,11 +12,11 @@ import com.paylink.shared.contract.BillerStatusQuery;
  */
 public interface BillerPort {
 
-    String billerCode();
+  String billerCode();
 
-    BillInquiryResult inquire(BillInquiryCommand command);
+  BillInquiryResult inquire(BillInquiryCommand command);
 
-    BillerOutcome pay(BillerPayCommand command);
+  BillerOutcome pay(BillerPayCommand command);
 
-    BillerOutcome queryStatus(BillerStatusQuery query);
+  BillerOutcome queryStatus(BillerStatusQuery query);
 }

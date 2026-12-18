@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
@@ -12,14 +12,11 @@
     </parent>
 
     <groupId>com.paylink</groupId>
-    <artifactId>paylink</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
-    <name>paylink</name>
-    <description>PayLink bill-payment and wallet backend (modular monolith)</description>
+    <artifactId>pay-link</artifactId>
+    <version>1.0-SNAPSHOT</version>
 
     <properties>
         <java.version>21</java.version>
-        <springdoc.version>2.7.0</springdoc.version>
     </properties>
 
     <dependencies>
@@ -48,17 +45,6 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
-        <!-- BCrypt only; we do not pull in the full Spring Security filter chain yet. -->
-        <dependency>
-            <groupId>org.springframework.security</groupId>
-            <artifactId>spring-security-crypto</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springdoc</groupId>
-            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>${springdoc.version}</version>
-        </dependency>
-
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -100,7 +86,7 @@
                     <java>
                         <googleJavaFormat>
                             <version>1.23.0</version>
-                            <style>AOSP</style>
+                            <style>GOOGLE</style>
                         </googleJavaFormat>
                         <removeUnusedImports/>
                         <trimTrailingWhitespace/>

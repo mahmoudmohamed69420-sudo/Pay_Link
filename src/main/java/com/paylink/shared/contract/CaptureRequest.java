@@ -9,9 +9,9 @@ import java.util.UUID;
  * null for direct customer payments.
  */
 public record CaptureRequest(
-        UUID paymentId,
-        UUID customerId,
-        BigDecimal billAmount,
-        BigDecimal serviceFee,
-        UUID agentWalletOwnerId,
-        BigDecimal agentCommission) {}
+    UUID paymentId,
+    UUID customerId,
+    BigDecimal billAmount,
+    BigDecimal serviceFee,
+    UUID agentWalletOwnerId,
+    BigDecimal agentCommission) {}

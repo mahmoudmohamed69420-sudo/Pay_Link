@@ -9,7 +9,7 @@ import java.util.Map;
  * (ElectroCo v2).
  */
 public record BillerPayCommand(
-        String paymentReference,
-        String billerCode,
-        Map<String, String> inputFields,
-        BigDecimal amountEgp) {}
+    String paymentReference,
+    String billerCode,
+    Map<String, String> inputFields,
+    BigDecimal amountEgp) {}
