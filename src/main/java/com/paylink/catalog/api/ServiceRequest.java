@@ -11,9 +11,9 @@ import java.util.List;
 
 /** Admin: create or edit a service under a biller. */
 public record ServiceRequest(
-        @NotBlank String name,
-        @NotNull ServiceCategory category,
-        @NotNull @DecimalMin("0.01") BigDecimal minAmount,
-        @NotNull @DecimalMin("0.01") BigDecimal maxAmount,
-        boolean active,
-        @NotEmpty List<@Valid InputFieldDto> inputFields) {}
+    @NotBlank String name,
+    @NotNull ServiceCategory category,
+    @NotNull @DecimalMin("0.01") BigDecimal minAmount,
+    @NotNull @DecimalMin("0.01") BigDecimal maxAmount,
+    boolean active,
+    @NotEmpty List<@Valid InputFieldDto> inputFields) {}

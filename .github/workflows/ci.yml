@@ -10,6 +10,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+env:
+  APP_SERVICE: app
+
 jobs:
   build-lint-test:
     name: Build, Lint & Test
@@ -28,7 +31,7 @@ jobs:
           cache: 'maven'
 
       - name: Lint, Build, Test & Check 70% Coverage
-        run: ./mvnw spotless:check checkstyle:check verify
+        run: mvn spotless:check checkstyle:check verify
 
       - name: Upload Test & Coverage Reports
         if: always()
@@ -56,12 +59,15 @@ jobs:
       - name: Checkout main
         uses: actions/checkout@v4
 
-      - name: Snapshot current app image ID
+      - name: Snapshot running app image for rollback
         run: |
-          PREV_ID=$(docker compose images -q app 2>/dev/null | head -n 1)
-          if [ -n "$PREV_ID" ]; then
+          CONTAINER_ID=$(docker compose ps -q "$APP_SERVICE" 2>/dev/null | head -n 1)
+          if [ -n "$CONTAINER_ID" ]; then
+            PREV_ID=$(docker inspect --format='{{.Image}}' "$CONTAINER_ID")
+            PREV_TAG=$(docker inspect --format='{{.Config.Image}}' "$CONTAINER_ID")
             docker tag "$PREV_ID" paylink-app:previous
             echo "HAS_PREV=true" >> "$GITHUB_ENV"
+            echo "PREV_TAG=$PREV_TAG" >> "$GITHUB_ENV"
           else
             echo "HAS_PREV=false" >> "$GITHUB_ENV"
           fi
@@ -72,8 +78,8 @@ jobs:
       - name: Verify health check or rollback
         run: |
           for i in $(seq 1 20); do
-            STATUS=$(curl -fsS --connect-timeout 2 --max-time 3 http://localhost:8080/api/v1/health | jq -r '.status' 2>/dev/null || echo "DOWN")
-            if [ "$STATUS" = "UP" ]; then
+            ROOT_STATUS=$(curl -fsS --connect-timeout 2 --max-time 3 http://localhost:8080/api/v1/health | grep -Eo '"status"\s*:\s*"[A-Z]+"' | head -n 1 || true)
+            if echo "$ROOT_STATUS" | grep -q '"UP"'; then
               echo "Deployment healthy!"
               docker image prune -f
               exit 0
@@ -83,12 +89,9 @@ jobs:
           done
 
           echo "Health check failed!"
-          if [ "$HAS_PREV" = "true" ]; then
-            echo "Rolling back app to paylink-app:previous..."
-            IMAGE_TAG=$(docker compose config | awk '/image:/{print $2; exit}')
-            if [ -n "$IMAGE_TAG" ]; then
-              docker tag paylink-app:previous "$IMAGE_TAG"
-              docker compose up -d --no-build app
-            fi
+          if [ "$HAS_PREV" = "true" ] && [ -n "$PREV_TAG" ]; then
+            echo "Rolling back $APP_SERVICE to $PREV_TAG..."
+            docker tag paylink-app:previous "$PREV_TAG"
+            docker compose up -d --no-build "$APP_SERVICE"
           fi
           exit 1
