@@ -40,10 +40,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(
                         new ApiError(
-                                "INTERNAL_ERROR",
-                                "Unexpected error",
-                                clock.instant(),
-                                List.of()));
+                                "INTERNAL_ERROR", "Unexpected error", clock.instant(), List.of()));
     }
 
     @Override
@@ -58,7 +55,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                         .toList();
         ApiError body =
                 new ApiError(
-                        "VALIDATION_FAILED", "Request validation failed", clock.instant(), violations);
+                        "VALIDATION_FAILED",
+                        "Request validation failed",
+                        clock.instant(),
+                        violations);
         return ResponseEntity.status(status).body(body);
     }
 

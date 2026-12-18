@@ -5,8 +5,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Published after a payment reaches Completed, Failed or Refunded. Notifications and audit
- * listen for it; the payment itself never waits for them.
+ * Published after a payment reaches Completed, Failed or Refunded. Notifications and audit listen
+ * for it; the payment itself never waits for them.
  */
 public record PaymentOutcomeEvent(
         UUID paymentId,

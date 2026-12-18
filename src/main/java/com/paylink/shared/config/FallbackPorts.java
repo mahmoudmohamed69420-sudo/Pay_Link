@@ -13,8 +13,8 @@ import org.springframework.context.annotation.Fallback;
 
 /**
  * Stand-ins so the application starts while the audit and payment modules are still on other
- * branches. {@code @Fallback} beans lose to any real implementation, so nothing needs removing
- * when those modules land; delete this class once they have.
+ * branches. {@code @Fallback} beans lose to any real implementation, so nothing needs removing when
+ * those modules land; delete this class once they have.
  */
 @Configuration
 public class FallbackPorts {
