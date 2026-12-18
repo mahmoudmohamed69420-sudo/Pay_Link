@@ -7,4 +7,4 @@ import java.util.UUID;
 
 /** POST /api/v1/inquiries. */
 public record BillInquiryRequest(
-        @NotNull UUID serviceId, @NotEmpty Map<String, String> inputFields) {}
+    @NotNull UUID serviceId, @NotEmpty Map<String, String> inputFields) {}

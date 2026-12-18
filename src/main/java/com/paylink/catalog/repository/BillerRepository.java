@@ -10,8 +10,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface BillerRepository extends JpaRepository<BillerEntity, UUID> {
 
-    List<BillerEntity> findByActiveTrue();
+  List<BillerEntity> findByActiveTrue();
 
-    @Query("SELECT b FROM BillerEntity b JOIN b.services s WHERE s.id = :serviceId")
-    Optional<BillerEntity> findByServiceId(@Param("serviceId") UUID serviceId);
+  @Query("SELECT b FROM BillerEntity b JOIN b.services s WHERE s.id = :serviceId")
+  Optional<BillerEntity> findByServiceId(@Param("serviceId") UUID serviceId);
 }
