@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 
 /** POST /api/v1/customers. */
 public record RegisterCustomerRequest(
-        @NotBlank @Pattern(regexp = "^(\\+20|0)?1[0125]\\d{8}$", message = "Invalid Egyptian mobile")
-                String phoneNumber,
-        @Email String email,
-        @NotBlank @Size(min = 8, max = 72) String password) {}
+    @NotBlank @Pattern(regexp = "^(\\+20|0)?1[0125]\\d{8}$", message = "Invalid Egyptian mobile")
+        String phoneNumber,
+    @Email String email,
+    @NotBlank @Size(min = 8, max = 72) String password) {}

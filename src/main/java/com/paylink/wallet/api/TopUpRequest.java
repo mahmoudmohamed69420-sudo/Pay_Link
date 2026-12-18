@@ -9,6 +9,6 @@ import java.util.UUID;
 
 /** POST /api/v1/wallets/me/topups. {@code agentId} is only used for AGENT_CASH. */
 public record TopUpRequest(
-        @NotNull TopUpMethod method,
-        @NotNull @DecimalMin("0.01") @Digits(integer = 15, fraction = 2) BigDecimal amount,
-        UUID agentId) {}
+    @NotNull TopUpMethod method,
+    @NotNull @DecimalMin("0.01") @Digits(integer = 15, fraction = 2) BigDecimal amount,
+    UUID agentId) {}
