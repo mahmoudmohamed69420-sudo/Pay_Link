@@ -146,9 +146,9 @@ public class CatalogService {
             .map(this::toServiceResponse)
             .toList();
 
-    return new BillerResponse(
-        biller.getId(), biller.getName(), biller.getCode(), biller.isActive(), services);
-  }
+            return new BillerResponse(
+                biller.getId(), biller.getName(), biller.getCode(), biller.getIntegrationType(), biller.isActive(), services);
+
 
   private ServiceResponse toServiceResponse(BillerServiceEntity s) {
     return new ServiceResponse(
