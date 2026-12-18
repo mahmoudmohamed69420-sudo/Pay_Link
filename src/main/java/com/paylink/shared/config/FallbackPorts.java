@@ -19,25 +19,25 @@ import org.springframework.context.annotation.Fallback;
 @Configuration
 public class FallbackPorts {
 
-    private static final Logger LOG = LoggerFactory.getLogger("audit");
+  private static final Logger LOG = LoggerFactory.getLogger("audit");
 
-    @Bean
-    @Fallback
-    public AuditPort loggingAuditPort() {
-        return (AuditRecord record) ->
-                LOG.info(
-                        "AUDIT actor={} role={} action={} entity={}/{} reason={}",
-                        record.actorId(),
-                        record.actorRole(),
-                        record.action(),
-                        record.entityName(),
-                        record.entityId(),
-                        record.reason());
-    }
+  @Bean
+  @Fallback
+  public AuditPort loggingAuditPort() {
+    return (AuditRecord record) ->
+        LOG.info(
+            "AUDIT actor={} role={} action={} entity={}/{} reason={}",
+            record.actorId(),
+            record.actorRole(),
+            record.action(),
+            record.entityName(),
+            record.entityId(),
+            record.reason());
+  }
 
-    @Bean
-    @Fallback
-    public PaymentLookupPort emptyPaymentLookup() {
-        return (String reference) -> Optional.<PaymentSnapshot>empty();
-    }
+  @Bean
+  @Fallback
+  public PaymentLookupPort emptyPaymentLookup() {
+    return (String reference) -> Optional.<PaymentSnapshot>empty();
+  }
 }

@@ -11,26 +11,26 @@ import java.math.RoundingMode;
  */
 public abstract class FraudHandler {
 
-    private FraudHandler next;
+  private FraudHandler next;
 
-    /** Sets the following handler and returns it, so links can be chained fluently. */
-    public FraudHandler linkTo(FraudHandler following) {
-        this.next = following;
-        return following;
+  /** Sets the following handler and returns it, so links can be chained fluently. */
+  public FraudHandler linkTo(FraudHandler following) {
+    this.next = following;
+    return following;
+  }
+
+  public final FraudDecision handle(FraudContext context) {
+    FraudDecision decision = check(context);
+    if (!decision.allowed() || next == null) {
+      return decision;
     }
+    return next.handle(context);
+  }
 
-    public final FraudDecision handle(FraudContext context) {
-        FraudDecision decision = check(context);
-        if (!decision.allowed() || next == null) {
-            return decision;
-        }
-        return next.handle(context);
-    }
+  /** Returns {@link FraudDecision#allow()} to pass the payment on, or a rejection. */
+  protected abstract FraudDecision check(FraudContext context);
 
-    /** Returns {@link FraudDecision#allow()} to pass the payment on, or a rejection. */
-    protected abstract FraudDecision check(FraudContext context);
-
-    protected static String egp(BigDecimal value) {
-        return value.setScale(2, RoundingMode.HALF_UP).toPlainString() + " EGP";
-    }
+  protected static String egp(BigDecimal value) {
+    return value.setScale(2, RoundingMode.HALF_UP).toPlainString() + " EGP";
+  }
 }

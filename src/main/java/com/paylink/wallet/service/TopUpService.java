@@ -29,78 +29,77 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class TopUpService {
 
-    private final UserRepository users;
-    private final WalletRepository wallets;
-    private final TopUpRepository topUps;
-    private final LedgerService ledger;
-    private final Clock clock;
+  private final UserRepository users;
+  private final WalletRepository wallets;
+  private final TopUpRepository topUps;
+  private final LedgerService ledger;
+  private final Clock clock;
 
-    public TopUpService(
-            UserRepository users,
-            WalletRepository wallets,
-            TopUpRepository topUps,
-            LedgerService ledger,
-            Clock clock) {
-        this.users = users;
-        this.wallets = wallets;
-        this.topUps = topUps;
-        this.ledger = ledger;
-        this.clock = clock;
+  public TopUpService(
+      UserRepository users,
+      WalletRepository wallets,
+      TopUpRepository topUps,
+      LedgerService ledger,
+      Clock clock) {
+    this.users = users;
+    this.wallets = wallets;
+    this.topUps = topUps;
+    this.ledger = ledger;
+    this.clock = clock;
+  }
+
+  @Transactional
+  public TopUpResponse topUp(CurrentUser caller, TopUpRequest request) {
+    caller.requireRole(UserRole.CUSTOMER, UserRole.AGENT);
+    Instant now = clock.instant();
+    UserAccount user =
+        users
+            .findById(caller.id())
+            .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND", "No user"));
+    if (user.isBlockedAt(now)) {
+      throw new ForbiddenException("ACCOUNT_BLOCKED", "A blocked account cannot top up");
     }
+    BigDecimal amount = Money.positive(request.amount());
+    UUID agentId = checkAgent(request, now);
 
-    @Transactional
-    public TopUpResponse topUp(CurrentUser caller, TopUpRequest request) {
-        caller.requireRole(UserRole.CUSTOMER, UserRole.AGENT);
-        Instant now = clock.instant();
-        UserAccount user =
-                users.findById(caller.id())
-                        .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND", "No user"));
-        if (user.isBlockedAt(now)) {
-            throw new ForbiddenException("ACCOUNT_BLOCKED", "A blocked account cannot top up");
-        }
-        BigDecimal amount = Money.positive(request.amount());
-        UUID agentId = checkAgent(request, now);
+    Wallet wallet =
+        wallets
+            .findByUserIdForUpdate(caller.id())
+            .orElseThrow(() -> new NotFoundException("WALLET_NOT_FOUND", "No wallet"));
+    TopUp topUp =
+        topUps.save(TopUp.completed(wallet.getId(), request.method(), agentId, amount, now));
+    LedgerEntry entry = wallet.credit(LedgerReferenceType.TOPUP, topUp.getId(), amount, now);
+    String why = "Top-up by " + request.method() + (agentId == null ? "" : " via agent " + agentId);
+    ledger.append(List.of(entry), caller.id(), caller.role().name(), why);
+    return new TopUpResponse(
+        topUp.getId(),
+        topUp.getMethod(),
+        Money.forApi(amount),
+        topUp.getStatus(),
+        Money.forApi(wallet.getAvailableBalance()),
+        now);
+  }
 
-        Wallet wallet =
-                wallets.findByUserIdForUpdate(caller.id())
-                        .orElseThrow(() -> new NotFoundException("WALLET_NOT_FOUND", "No wallet"));
-        TopUp topUp =
-                topUps.save(TopUp.completed(wallet.getId(), request.method(), agentId, amount, now));
-        LedgerEntry entry = wallet.credit(LedgerReferenceType.TOPUP, topUp.getId(), amount, now);
-        String why =
-                "Top-up by "
-                        + request.method()
-                        + (agentId == null ? "" : " via agent " + agentId);
-        ledger.append(List.of(entry), caller.id(), caller.role().name(), why);
-        return new TopUpResponse(
-                topUp.getId(),
-                topUp.getMethod(),
-                Money.forApi(amount),
-                topUp.getStatus(),
-                Money.forApi(wallet.getAvailableBalance()),
-                now);
+  /** Cash top-ups name an active agent; card top-ups must not. */
+  private UUID checkAgent(TopUpRequest request, Instant now) {
+    if (request.method() == TopUpMethod.SIMULATED_CARD) {
+      if (request.agentId() != null) {
+        throw new BadRequestException(
+            "AGENT_NOT_ALLOWED", "agentId is only used for AGENT_CASH top-ups");
+      }
+      return null;
     }
-
-    /** Cash top-ups name an active agent; card top-ups must not. */
-    private UUID checkAgent(TopUpRequest request, Instant now) {
-        if (request.method() == TopUpMethod.SIMULATED_CARD) {
-            if (request.agentId() != null) {
-                throw new BadRequestException(
-                        "AGENT_NOT_ALLOWED", "agentId is only used for AGENT_CASH top-ups");
-            }
-            return null;
-        }
-        if (request.agentId() == null) {
-            throw new BadRequestException("AGENT_REQUIRED", "AGENT_CASH needs an agentId");
-        }
-        UserAccount agent =
-                users.findById(request.agentId())
-                        .filter(a -> a.getRole() == UserRole.AGENT)
-                        .orElseThrow(
-                                () -> new NotFoundException("AGENT_NOT_FOUND", "No such agent"));
-        if (agent.isBlockedAt(now)) {
-            throw new ForbiddenException("AGENT_BLOCKED", "This agent is blocked");
-        }
-        return agent.getId();
+    if (request.agentId() == null) {
+      throw new BadRequestException("AGENT_REQUIRED", "AGENT_CASH needs an agentId");
     }
+    UserAccount agent =
+        users
+            .findById(request.agentId())
+            .filter(a -> a.getRole() == UserRole.AGENT)
+            .orElseThrow(() -> new NotFoundException("AGENT_NOT_FOUND", "No such agent"));
+    if (agent.isBlockedAt(now)) {
+      throw new ForbiddenException("AGENT_BLOCKED", "This agent is blocked");
+    }
+    return agent.getId();
+  }
 }

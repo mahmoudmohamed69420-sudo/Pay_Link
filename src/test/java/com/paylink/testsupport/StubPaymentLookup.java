@@ -9,18 +9,18 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Configurable in-memory payment lookup for integration tests. */
 public class StubPaymentLookup implements PaymentLookupPort {
 
-    private final Map<String, PaymentSnapshot> payments = new ConcurrentHashMap<>();
+  private final Map<String, PaymentSnapshot> payments = new ConcurrentHashMap<>();
 
-    @Override
-    public Optional<PaymentSnapshot> findByReference(String reference) {
-        return Optional.ofNullable(payments.get(reference));
-    }
+  @Override
+  public Optional<PaymentSnapshot> findByReference(String reference) {
+    return Optional.ofNullable(payments.get(reference));
+  }
 
-    public void put(PaymentSnapshot payment) {
-        payments.put(payment.reference(), payment);
-    }
+  public void put(PaymentSnapshot payment) {
+    payments.put(payment.reference(), payment);
+  }
 
-    public void clear() {
-        payments.clear();
-    }
+  public void clear() {
+    payments.clear();
+  }
 }

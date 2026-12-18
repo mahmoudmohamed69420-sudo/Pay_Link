@@ -4,6 +4,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.paylink.shared.contract.UserRole;
+import com.paylink.wallet.domain.UserAccount;
+import com.paylink.wallet.domain.Wallet;
+import com.paylink.wallet.repo.UserRepository;
+import com.paylink.wallet.repo.WalletRepository;
+import java.time.Clock;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Assertions;
@@ -12,6 +18,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -27,55 +34,63 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @Import(TestPorts.class)
 public abstract class IntegrationTest {
 
-    private static final AtomicInteger PHONE_COUNTER = new AtomicInteger(10_000_000);
+  private static final AtomicInteger PHONE_COUNTER = new AtomicInteger(10_000_000);
 
-    @Autowired protected MockMvc mvc;
-    @Autowired protected ObjectMapper json;
-    @Autowired protected RecordingAuditPort audit;
-    @Autowired protected StubPaymentLookup paymentLookup;
+  @Autowired protected MockMvc mvc;
+  @Autowired protected ObjectMapper json;
+  @Autowired protected RecordingAuditPort audit;
+  @Autowired protected StubPaymentLookup paymentLookup;
+  @Autowired private UserRepository users;
+  @Autowired private WalletRepository wallets;
+  @Autowired private PasswordEncoder passwordEncoder;
+  @Autowired private Clock clock;
 
-    protected static String newPhone() {
-        return "010" + PHONE_COUNTER.incrementAndGet();
-    }
+  protected static String newPhone() {
+    return "010" + PHONE_COUNTER.incrementAndGet();
+  }
 
-    /** Registers a customer through the real endpoint and returns its id. */
-    protected UUID newCustomer() throws Exception {
-        String body =
-                mvc.perform(
-                                post("/api/v1/customers")
-                                        .contentType(MediaType.APPLICATION_JSON)
-                                        .content(
-                                                "{\"phoneNumber\":\""
-                                                        + newPhone()
-                                                        + "\",\"password\":\"Passw0rd!\"}"))
-                        .andExpect(status().isCreated())
-                        .andReturn()
-                        .getResponse()
-                        .getContentAsString();
-        return UUID.fromString(json.readTree(body).get("userId").asText());
-    }
+  /** Registers a customer through the real endpoint and returns its id. */
+  protected UUID newStaff(UserRole role) throws Exception {
+    String phone = newPhone();
+    UserAccount staff =
+        UserAccount.register(
+            phone, null, passwordEncoder.encode("Passw0rd!"), role, clock.instant());
+    staff = users.save(staff);
+    wallets.save(Wallet.open(staff.getId(), clock.instant()));
+    return staff.getId();
+  }
 
-    protected static MockHttpServletRequestBuilder as(UUID user, MockHttpServletRequestBuilder b) {
-        return b.header("X-User-Id", user.toString());
-    }
-
-    protected void topUp(UUID customer, String amount) throws Exception {
+  protected UUID newCustomer() throws Exception {
+    String body =
         mvc.perform(
-                        as(
-                                customer,
-                                post("/api/v1/wallets/me/topups")
-                                        .contentType(MediaType.APPLICATION_JSON)
-                                        .content(
-                                                "{\"method\":\"SIMULATED_CARD\",\"amount\":"
-                                                        + amount
-                                                        + "}")))
-                .andExpect(status().isCreated());
-    }
+                post("/api/v1/customers")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"phoneNumber\":\"" + newPhone() + "\",\"password\":\"Passw0rd!\"}"))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    return UUID.fromString(json.readTree(body).get("userId").asText());
+  }
 
-    protected static void assertEq(String expected, java.math.BigDecimal actual) {
-        Assertions.assertEquals(
-                0,
-                new java.math.BigDecimal(expected).compareTo(actual),
-                "expected " + expected + " but was " + actual);
-    }
+  protected static MockHttpServletRequestBuilder as(UUID user, MockHttpServletRequestBuilder b) {
+    return b.header("X-User-Id", user.toString());
+  }
+
+  protected void topUp(UUID customer, String amount) throws Exception {
+    mvc.perform(
+            as(
+                customer,
+                post("/api/v1/wallets/me/topups")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"method\":\"SIMULATED_CARD\",\"amount\":" + amount + "}")))
+        .andExpect(status().isCreated());
+  }
+
+  protected static void assertEq(String expected, java.math.BigDecimal actual) {
+    Assertions.assertEquals(
+        0,
+        new java.math.BigDecimal(expected).compareTo(actual),
+        "expected " + expected + " but was " + actual);
+  }
 }

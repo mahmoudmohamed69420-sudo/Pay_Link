@@ -9,14 +9,14 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
-    private final CurrentUserArgumentResolver currentUserResolver;
+  private final CurrentUserArgumentResolver currentUserResolver;
 
-    public WebConfig(CurrentUserArgumentResolver currentUserResolver) {
-        this.currentUserResolver = currentUserResolver;
-    }
+  public WebConfig(CurrentUserArgumentResolver currentUserResolver) {
+    this.currentUserResolver = currentUserResolver;
+  }
 
-    @Override
-    public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
-        resolvers.add(currentUserResolver);
-    }
+  @Override
+  public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
+    resolvers.add(currentUserResolver);
+  }
 }

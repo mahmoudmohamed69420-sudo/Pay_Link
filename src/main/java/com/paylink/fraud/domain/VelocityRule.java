@@ -9,21 +9,21 @@ import com.paylink.shared.contract.FraudRejectionReason;
  */
 public class VelocityRule extends FraudHandler {
 
-    @Override
-    protected FraudDecision check(FraudContext context) {
-        FraudPolicy policy = context.policy();
-        int recent = context.recentAttempts().getAsInt();
-        if (recent < policy.velocityMaxPayments()) {
-            return FraudDecision.allow();
-        }
-        return FraudDecision.reject(
-                FraudRejectionReason.VELOCITY_EXCEEDED,
-                "More than "
-                        + policy.velocityMaxPayments()
-                        + " payments in "
-                        + policy.velocityWindow().toSeconds()
-                        + " seconds; account blocked for "
-                        + policy.velocityBlockDuration().toMinutes()
-                        + " minutes");
+  @Override
+  protected FraudDecision check(FraudContext context) {
+    FraudPolicy policy = context.policy();
+    int recent = context.recentAttempts().getAsInt();
+    if (recent < policy.velocityMaxPayments()) {
+      return FraudDecision.allow();
     }
+    return FraudDecision.reject(
+        FraudRejectionReason.VELOCITY_EXCEEDED,
+        "More than "
+            + policy.velocityMaxPayments()
+            + " payments in "
+            + policy.velocityWindow().toSeconds()
+            + " seconds; account blocked for "
+            + policy.velocityBlockDuration().toMinutes()
+            + " minutes");
+  }
 }

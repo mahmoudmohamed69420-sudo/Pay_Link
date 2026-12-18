@@ -10,9 +10,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @Configuration
 public class WalletConfig {
 
-    @Bean
-    public PasswordEncoder passwordEncoder(
-            @Value("${paylink.security.bcrypt-strength:10}") int strength) {
-        return new BCryptPasswordEncoder(strength);
-    }
+  @Bean
+  public PasswordEncoder passwordEncoder(
+      @Value("${paylink.security.bcrypt-strength:10}") int strength) {
+    return new BCryptPasswordEncoder(strength);
+  }
 }

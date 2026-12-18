@@ -20,39 +20,39 @@ import org.springframework.web.method.support.ModelAndViewContainer;
 @Component
 public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolver {
 
-    public static final String HEADER = "X-User-Id";
+  public static final String HEADER = "X-User-Id";
 
-    private final AccountPort accounts;
+  private final AccountPort accounts;
 
-    public CurrentUserArgumentResolver(AccountPort accounts) {
-        this.accounts = accounts;
+  public CurrentUserArgumentResolver(AccountPort accounts) {
+    this.accounts = accounts;
+  }
+
+  @Override
+  public boolean supportsParameter(MethodParameter parameter) {
+    return CurrentUser.class.equals(parameter.getParameterType());
+  }
+
+  @Override
+  public Object resolveArgument(
+      MethodParameter parameter,
+      ModelAndViewContainer mavContainer,
+      NativeWebRequest webRequest,
+      WebDataBinderFactory binderFactory) {
+    String header = webRequest.getHeader(HEADER);
+    if (header == null || header.isBlank()) {
+      throw new UnauthorizedException("UNAUTHENTICATED", "Missing " + HEADER + " header");
     }
-
-    @Override
-    public boolean supportsParameter(MethodParameter parameter) {
-        return CurrentUser.class.equals(parameter.getParameterType());
+    UUID id;
+    try {
+      id = UUID.fromString(header.trim());
+    } catch (IllegalArgumentException e) {
+      throw new UnauthorizedException("UNAUTHENTICATED", "Invalid " + HEADER + " header");
     }
-
-    @Override
-    public Object resolveArgument(
-            MethodParameter parameter,
-            ModelAndViewContainer mavContainer,
-            NativeWebRequest webRequest,
-            WebDataBinderFactory binderFactory) {
-        String header = webRequest.getHeader(HEADER);
-        if (header == null || header.isBlank()) {
-            throw new UnauthorizedException("UNAUTHENTICATED", "Missing " + HEADER + " header");
-        }
-        UUID id;
-        try {
-            id = UUID.fromString(header.trim());
-        } catch (IllegalArgumentException e) {
-            throw new UnauthorizedException("UNAUTHENTICATED", "Invalid " + HEADER + " header");
-        }
-        AccountSnapshot account =
-                accounts.find(id)
-                        .orElseThrow(
-                                () -> new UnauthorizedException("UNAUTHENTICATED", "Unknown user"));
-        return new CurrentUser(account.userId(), account.role());
-    }
+    AccountSnapshot account =
+        accounts
+            .find(id)
+            .orElseThrow(() -> new UnauthorizedException("UNAUTHENTICATED", "Unknown user"));
+    return new CurrentUser(account.userId(), account.role());
+  }
 }

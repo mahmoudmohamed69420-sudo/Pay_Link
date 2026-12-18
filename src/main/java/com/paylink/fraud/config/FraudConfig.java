@@ -14,23 +14,23 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class FraudConfig {
 
-    @Bean
-    public FraudPolicy fraudPolicy(FraudProperties p) {
-        return new FraudPolicy(
-                p.minPayment(),
-                p.velocityMaxPayments(),
-                p.velocityWindow(),
-                p.velocityBlockDuration(),
-                p.dailyWindow());
-    }
+  @Bean
+  public FraudPolicy fraudPolicy(FraudProperties p) {
+    return new FraudPolicy(
+        p.minPayment(),
+        p.velocityMaxPayments(),
+        p.velocityWindow(),
+        p.velocityBlockDuration(),
+        p.dailyWindow());
+  }
 
-    @Bean
-    public FraudChain fraudChain() {
-        return FraudChain.of(
-                List.of(
-                        new AccountBlockedRule(),
-                        new SingleLimitRule(),
-                        new DailyTierLimitRule(),
-                        new VelocityRule()));
-    }
+  @Bean
+  public FraudChain fraudChain() {
+    return FraudChain.of(
+        List.of(
+            new AccountBlockedRule(),
+            new SingleLimitRule(),
+            new DailyTierLimitRule(),
+            new VelocityRule()));
+  }
 }

@@ -7,20 +7,20 @@ package com.paylink.shared.error;
  */
 public class PayLinkException extends RuntimeException {
 
-    private final String code;
-    private final int httpStatus;
+  private final String code;
+  private final int httpStatus;
 
-    public PayLinkException(String code, int httpStatus, String message) {
-        super(message);
-        this.code = code;
-        this.httpStatus = httpStatus;
-    }
+  public PayLinkException(String code, int httpStatus, String message) {
+    super(message);
+    this.code = code;
+    this.httpStatus = httpStatus;
+  }
 
-    public String getCode() {
-        return code;
-    }
+  public String getCode() {
+    return code;
+  }
 
-    public int getHttpStatus() {
-        return httpStatus;
-    }
+  public int getHttpStatus() {
+    return httpStatus;
+  }
 }
