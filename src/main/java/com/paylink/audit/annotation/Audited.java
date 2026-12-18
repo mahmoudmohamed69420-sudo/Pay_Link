@@ -9,7 +9,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Audited {
 
-    String action();
+  String action();
 
-    String entityName();
+  String entityName();
 }

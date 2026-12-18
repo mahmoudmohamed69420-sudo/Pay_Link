@@ -13,25 +13,26 @@ import org.springframework.stereotype.Component;
 @Component
 public class AuditAspect {
 
-    private final AuditPort auditPort;
+  private final AuditPort auditPort;
 
-    public AuditAspect(AuditPort auditPort) {
-        this.auditPort = auditPort;
-    }
+  public AuditAspect(AuditPort auditPort) {
+    this.auditPort = auditPort;
+  }
 
-    @AfterReturning(pointcut = "@annotation(audited)", returning = "result")
-    public void recordAuditedAction(JoinPoint joinPoint, Audited audited, Object result) {
-        String afterStateJson = result != null ? result.toString() : "null";
-        AuditRecord record = new AuditRecord(
-                null,
-                "SYSTEM",
-                audited.action(),
-                audited.entityName(),
-                null,
-                null,
-                afterStateJson,
-                "Annotated operation executed",
-                Instant.now());
-        auditPort.record(record);
-    }
+  @AfterReturning(pointcut = "@annotation(audited)", returning = "result")
+  public void recordAuditedAction(JoinPoint joinPoint, Audited audited, Object result) {
+    String afterStateJson = result != null ? result.toString() : "null";
+    AuditRecord record =
+        new AuditRecord(
+            null,
+            "SYSTEM",
+            audited.action(),
+            audited.entityName(),
+            null,
+            null,
+            afterStateJson,
+            "Annotated operation executed",
+            Instant.now());
+    auditPort.record(record);
+  }
 }

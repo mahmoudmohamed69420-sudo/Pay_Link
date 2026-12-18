@@ -1,7 +1,6 @@
 package com.paylink.audit;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import com.paylink.audit.domain.AuditLogEntity;
@@ -20,43 +19,42 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class AuditParityTest {
 
-    @Mock
-    private AuditLogRepository auditLogRepository;
+  @Mock private AuditLogRepository auditLogRepository;
 
-    @InjectMocks
-    private AuditService auditService;
+  @InjectMocks private AuditService auditService;
 
-    @Test
-    void shouldPersistImmutableAuditRecordWithAllFields() {
-        UUID actorId = UUID.randomUUID();
-        UUID entityId = UUID.randomUUID();
-        Instant now = Instant.now();
+  @Test
+  void shouldPersistImmutableAuditRecordWithAllFields() {
+    UUID actorId = UUID.randomUUID();
+    UUID entityId = UUID.randomUUID();
+    Instant now = Instant.now();
 
-        AuditRecord record = new AuditRecord(
-                actorId,
-                "SUPPORT",
-                "MANUAL_REFUND",
-                "Payment",
-                entityId,
-                "{\"state\":\"UNKNOWN\"}",
-                "{\"state\":\"REFUNDED\"}",
-                "Biller confirmed failure after timeout",
-                now);
+    AuditRecord record =
+        new AuditRecord(
+            actorId,
+            "SUPPORT",
+            "MANUAL_REFUND",
+            "Payment",
+            entityId,
+            "{\"state\":\"UNKNOWN\"}",
+            "{\"state\":\"REFUNDED\"}",
+            "Biller confirmed failure after timeout",
+            now);
 
-        auditService.record(record);
+    auditService.record(record);
 
-        ArgumentCaptor<AuditLogEntity> captor = ArgumentCaptor.forClass(AuditLogEntity.class);
-        verify(auditLogRepository, times(1)).save(captor.capture());
+    ArgumentCaptor<AuditLogEntity> captor = ArgumentCaptor.forClass(AuditLogEntity.class);
+    verify(auditLogRepository, times(1)).save(captor.capture());
 
-        AuditLogEntity saved = captor.getValue();
-        assertEquals(actorId, saved.getActorId());
-        assertEquals("SUPPORT", saved.getActorRole());
-        assertEquals("MANUAL_REFUND", saved.getAction());
-        assertEquals("Payment", saved.getEntityName());
-        assertEquals(entityId, saved.getEntityId());
-        assertEquals("{\"state\":\"UNKNOWN\"}", saved.getBeforeState());
-        assertEquals("{\"state\":\"REFUNDED\"}", saved.getAfterState());
-        assertEquals("Biller confirmed failure after timeout", saved.getReason());
-        assertEquals(now, saved.getOccurredAt());
-    }
+    AuditLogEntity saved = captor.getValue();
+    assertEquals(actorId, saved.getActorId());
+    assertEquals("SUPPORT", saved.getActorRole());
+    assertEquals("MANUAL_REFUND", saved.getAction());
+    assertEquals("Payment", saved.getEntityName());
+    assertEquals(entityId, saved.getEntityId());
+    assertEquals("{\"state\":\"UNKNOWN\"}", saved.getBeforeState());
+    assertEquals("{\"state\":\"REFUNDED\"}", saved.getAfterState());
+    assertEquals("Biller confirmed failure after timeout", saved.getReason());
+    assertEquals(now, saved.getOccurredAt());
+  }
 }
