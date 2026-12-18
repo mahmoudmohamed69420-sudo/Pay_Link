@@ -23,14 +23,11 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Grant execute permission for Maven Wrapper
-        run: chmod +x mvnw
-
       - name: Run Linting (Spotless & Checkstyle)
-        run: ./mvnw spotless:check checkstyle:check
+        run: mvn spotless:check checkstyle:check
 
       - name: Build, Run Tests & Generate Coverage
-        run: ./mvnw verify
+        run: mvn verify
 
       - name: Upload JaCoCo Coverage Report
         uses: actions/upload-artifact@v4
