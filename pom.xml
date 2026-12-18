@@ -50,10 +50,33 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+
+            <!-- Run the *IT classes (full-application tests on H2) together with the unit tests,
+                 so the coverage gate sees both. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <includes>
+                        <include>**/*Test.java</include>
+                        <include>**/*IT.java</include>
+                    </includes>
+                </configuration>
+            </plugin>
+
             <!-- 1. Code Formatting Linter (Google Java Format) -->
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
@@ -130,7 +153,10 @@
                                 <rule>
                                     <element>PACKAGE</element>
                                     <includes>
+                                        <!-- the original pattern only matched sub-packages of
+                                             "domain"; the second one matches "domain" itself -->
                                         <include>com.paylink.*.domain.*</include>
+                                        <include>com.paylink.*.domain</include>
                                     </includes>
                                     <limits>
                                         <limit>
