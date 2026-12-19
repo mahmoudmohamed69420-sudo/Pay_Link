@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class BuildInfoController {
 
-  private static final String BUILD_VERSION = "1.0.1";
+  private static final String BUILD_VERSION = "1.0.2";
 
   /**
    * Returns the current service build metadata.
