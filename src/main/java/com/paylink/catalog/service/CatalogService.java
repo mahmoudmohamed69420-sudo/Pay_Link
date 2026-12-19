@@ -1,28 +1,42 @@
 package com.paylink.catalog.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.paylink.catalog.api.*;
 import com.paylink.catalog.domain.BillerEntity;
 import com.paylink.catalog.domain.BillerServiceEntity;
 import com.paylink.catalog.repository.BillerRepository;
 import com.paylink.shared.contract.BillInquiryCommand;
 import com.paylink.shared.contract.BillInquiryResult;
+import com.paylink.shared.error.UnauthorizedException;
 import com.paylink.shared.port.BillerPort;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 @Service
 public class CatalogService {
 
   private final BillerRepository billerRepository;
   private final List<BillerPort> billerPorts;
+
+  @Autowired(required = false)
+  private JdbcTemplate jdbcTemplate;
+
+  @Autowired(required = false)
+  private ObjectMapper objectMapper;
 
   @Autowired
   public CatalogService(
@@ -88,7 +102,7 @@ public class CatalogService {
   }
 
   // US-08: Pre-payment bill inquiry using BillerPort
-  @Transactional(readOnly = true)
+  @Transactional
   public BillInquiryResponse inquireBill(BillInquiryRequest request) {
     BillerEntity biller =
         billerRepository
@@ -128,15 +142,63 @@ public class CatalogService {
     // Default 2.50 EGP fee; will connect PricingPort once Branch 2 merges
     BigDecimal serviceFee = new BigDecimal("2.5000").setScale(4, RoundingMode.HALF_UP);
     BigDecimal totalAmount = billAmount.add(serviceFee);
+    UUID inquiryId = UUID.randomUUID();
+    Instant expiresAt = Instant.now().plus(15, ChronoUnit.MINUTES);
+
+    persistInquiry(
+        inquiryId, service.getId(), request, billAmount, serviceFee, totalAmount, expiresAt);
 
     return new BillInquiryResponse(
-        UUID.randomUUID(),
-        service.getId(),
+        inquiryId, service.getId(), billAmount, serviceFee, totalAmount, false, expiresAt);
+  }
+
+  private void persistInquiry(
+      UUID inquiryId,
+      UUID serviceId,
+      BillInquiryRequest request,
+      BigDecimal billAmount,
+      BigDecimal serviceFee,
+      BigDecimal totalAmount,
+      Instant expiresAt) {
+    if (jdbcTemplate == null || objectMapper == null) {
+      return;
+    }
+    UUID userId = resolveUserId();
+    String payload;
+    try {
+      payload = objectMapper.writeValueAsString(request.inputFields());
+    } catch (JsonProcessingException e) {
+      throw new IllegalStateException("Could not serialize inquiry input", e);
+    }
+    jdbcTemplate.update(
+        """
+        INSERT INTO bill_inquiries
+          (inquiry_id, user_id, service_id, input_payload, bill_amount, fee_amount, total_amount, expires_at)
+        VALUES (?, ?, ?, CAST(? AS jsonb), ?, ?, ?, ?)
+        """,
+        inquiryId,
+        userId,
+        serviceId,
+        payload,
         billAmount,
         serviceFee,
         totalAmount,
-        false,
-        Instant.now().plus(15, ChronoUnit.MINUTES));
+        Timestamp.from(expiresAt));
+  }
+
+  private UUID resolveUserId() {
+    RequestAttributes attrs = RequestContextHolder.getRequestAttributes();
+    if (attrs instanceof ServletRequestAttributes servletAttrs) {
+      String header = servletAttrs.getRequest().getHeader("X-User-Id");
+      if (header != null && !header.isBlank()) {
+        try {
+          return UUID.fromString(header.trim());
+        } catch (IllegalArgumentException e) {
+          throw new UnauthorizedException("UNAUTHENTICATED", "Invalid X-User-Id header");
+        }
+      }
+    }
+    throw new UnauthorizedException("UNAUTHENTICATED", "Missing X-User-Id header");
   }
 
   private BillerResponse toBillerResponse(BillerEntity biller, boolean onlyActiveServices) {
