@@ -15,6 +15,6 @@ class BuildInfoControllerTest {
     Map<String, String> response = controller.getBuildInfo();
 
     assertEquals("paylink", response.get("service"));
-    assertEquals("1.0.1", response.get("version"));
+    assertEquals("1.0.2", response.get("version"));
   }
 }
